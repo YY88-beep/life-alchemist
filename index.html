@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Alchemist | 人生鍊金術</title>
+    <!-- 引入 Tailwind CSS (樣式) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons (圖示) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        /* 自定義動畫 */
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob { animation: blob 7s infinite; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+        
+        /* 隱藏捲軸但保留功能 */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen relative overflow-x-hidden pb-24 md:pb-0">
+
+    <!-- 背景特效 -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div class="absolute top-0 left-1/4 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+        <div class="absolute top-0 right-1/4 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+        <div class="absolute -bottom-32 left-1/3 w-96 h-96 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
+    </div>
+
+    <!-- 頂部導航 -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-200 px-6 py-4 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-2">
+            <div class="bg-gradient-to-br from-indigo-600 to-purple-600 p-2 rounded-xl text-white shadow-lg">
+                <i data-lucide="flask-conical" class="w-5 h-5"></i>
+            </div>
+            <h1 class="text-xl font-black tracking-tight text-gray-900">Life Alchemist</h1>
+        </div>
+        <div class="text-xs font-bold text-gray-500 bg-white px-3 py-1.5 rounded-full border border-gray-200 flex items-center gap-1">
+            <i data-lucide="package" class="w-3 h-3 text-indigo-500"></i>
+            <span id="total-count">0</span>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-2xl mx-auto p-5 relative z-10" id="main-content">
+        <!-- Javascript 將會渲染內容在這裡 -->
+    </main>
+
+    <!-- 懸浮新增按鈕 (FAB) -->
+    <button onclick="openModal()" class="fixed bottom-24 right-6 md:bottom-10 md:right-10 bg-gray-900 text-white p-4 rounded-full shadow-2xl hover:scale-110 active:scale-95 transition-all z-40 group">
+        <i data-lucide="plus" class="w-7 h-7 group-hover:rotate-90 transition-transform"></i>
+    </button>
+
+    <!-- 底部導航 (手機版) -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-xl border-t border-gray-200 px-6 py-3 flex justify-around items-center z-50 md:hidden safe-area-bottom">
+        <button onclick="switchTab('inventory')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 hover:text-indigo-600 transition-colors" data-tab="inventory">
+            <i data-lucide="package" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold">資源庫</span>
+        </button>
+        <button onclick="switchTab('timeline')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 hover:text-indigo-600 transition-colors" data-tab="timeline">
+            <i data-lucide="history" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold">時間軸</span>
+        </button>
+        <button onclick="switchTab('strategy')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 hover:text-indigo-600 transition-colors" data-tab="strategy">
+            <i data-lucide="target" class="w-6 h-6"></i>
+            <span class="text-[10px] font-bold">實驗室</span>
+        </button>
+    </nav>
+
+    <!-- 新增資源視窗 (Modal) -->
+    <div id="add-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 hidden items-end md:items-center justify-center p-0 md:p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-t-3xl md:rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col max-h-[90vh] transition-transform duration-300 transform translate-y-full md:translate-y-0 scale-95" id="modal-panel">
+            <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h2 class="text-xl font-black text-gray-800">紀錄新資源</h2>
+                <button onclick="closeModal()" class="bg-gray-200 hover:bg-gray-300 p-2 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5 text-gray-600"></i>
+                </button>
+            </div>
+            <form id="add-form" class="p-6 space-y-6 overflow-y-auto">
+                <div class="space-y-2">
+                    <label class="text-sm font-bold text-gray-700">資源名稱</label>
+                    <input type="text" id="input-title" placeholder="例如：會寫 Python、認識行銷經理..." class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none font-bold text-lg" required>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase">發生時間 (選填)</label>
+                        <input type="date" id="input-date" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none text-sm font-medium">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-gray-500 uppercase">分類</label>
+                        <select id="input-category" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none text-sm font-medium">
+                            <option value="assets">📦 技能與資產</option>
+                            <option value="network">👥 人脈與社群</option>
+                            <option value="traits">✨ 個人特質</option>
+                            <option value="fuel">🔋 時間與精力</option>
+                            <option value="career">💼 職涯成就</option>
+                            <option value="life">☕ 生活體驗</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-sm font-bold text-gray-700">備註 / 故事</label>
+                    <textarea id="input-desc" placeholder="這段經歷帶給你什麼改變？" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none h-20 resize-none text-sm"></textarea>
+                </div>
+
+                <!-- 模擬 AI 按鈕 -->
+                <button type="button" onclick="mockAI()" class="w-full py-2 bg-indigo-50 text-indigo-600 rounded-xl text-sm font-bold flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> AI 幫我想分類 (模擬)
+                </button>
+                <div id="ai-suggestion" class="hidden text-xs text-indigo-600 bg-indigo-50 p-3 rounded-xl mt-2"></div>
+
+                <button type="submit" class="w-full bg-gray-900 text-white py-4 rounded-xl font-bold text-lg hover:bg-black transition-all shadow-lg flex items-center justify-center gap-2">
+                    <i data-lucide="plus" class="w-5 h-5"></i> 放入倉庫
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript 邏輯 -->
+    <script>
+        // --- 資料定義 ---
+        const CATEGORIES = {
+            assets: { label: '技能與資產', color: 'bg-blue-100 text-blue-700', icon: 'package' },
+            network: { label: '人脈與社群', color: 'bg-green-100 text-green-700', icon: 'users' },
+            traits: { label: '個人特質', color: 'bg-purple-100 text-purple-700', icon: 'sparkles' },
+            fuel: { label: '時間與精力', color: 'bg-orange-100 text-orange-700', icon: 'battery' },
+            career: { label: '職涯成就', color: 'bg-cyan-100 text-cyan-700', icon: 'briefcase' },
+            life: { label: '生活體驗', color: 'bg-pink-100 text-pink-700', icon: 'coffee' }
+        };
+
+        const LEVELS = [
+            { min: 0, title: '🌱 初心拾荒者' },
+            { min: 5, title: '🧭 資源探險家' },
+            { min: 10, title: '💼 人生收藏家' },
+            { min: 20, title: '🏆 資產策展人' },
+            { min: 35, title: '👑 資源大亨' },
+            { min: 50, title: '✨ 人生鍊金術士' }
+        ];
+
+        // --- 狀態管理 ---
+        let resources = JSON.parse(localStorage.getItem('lifeResources')) || [];
+        let activeTab = 'inventory'; // inventory, timeline, strategy
+
+        // --- 初始化 ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderApp();
+            lucide.createIcons();
+            updateTotalCount();
+        });
+
+        // --- 核心渲染函數 ---
+        function renderApp() {
+            const mainContent = document.getElementById('main-content');
+            mainContent.innerHTML = ''; // 清空內容
+
+            updateNavState();
+
+            if (activeTab === 'inventory') {
+                renderLevelProgress(mainContent);
+                renderInventory(mainContent);
+            } else if (activeTab === 'timeline') {
+                renderTimeline(mainContent);
+            } else if (activeTab === 'strategy') {
+                renderStrategy(mainContent);
+            }
+            
+            lucide.createIcons(); // 重新繪製圖示
+        }
+
+        // --- 渲染組件 ---
+
+        function renderLevelProgress(container) {
+            const count = resources.length;
+            const currentLevel = [...LEVELS].reverse().find(l => count >= l.min) || LEVELS[0];
+            const nextLevel = LEVELS.find(l => l.min > count);
+            
+            let progress = 100;
+            if (nextLevel) {
+                const range = nextLevel.min - currentLevel.min;
+                const current = count - currentLevel.min;
+                progress = Math.round((current / range) * 100);
+            }
+
+            const html = `
+                <div class="bg-white/80 backdrop-blur rounded-2xl p-5 border border-white shadow-sm mb-6 animate-blob-in">
+                    <div class="flex justify-between items-end mb-2">
+                        <div>
+                            <div class="text-xs font-bold text-gray-400 uppercase tracking-wider">目前等級</div>
+                            <div class="text-2xl font-black text-indigo-900">${currentLevel.title}</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-3xl font-black text-indigo-600">${count}</span>
+                            <span class="text-xs font-bold text-gray-400">EXP</span>
+                        </div>
+                    </div>
+                    ${nextLevel ? `
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mb-1 overflow-hidden">
+                        <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2.5 rounded-full transition-all duration-1000" style="width: ${progress}%"></div>
+                    </div>
+                    <div class="text-right text-[10px] font-bold text-gray-400">距離下一級還差 ${nextLevel.min - count} 個資源</div>
+                    ` : '<div class="text-xs font-bold text-indigo-500">已達最高境界！</div>'}
+                </div>
+            `;
+            container.innerHTML += html;
+        }
+
+        function renderInventory(container) {
+            if (resources.length === 0) {
+                container.innerHTML += `
+                    <div class="text-center py-20 opacity-50">
+                        <i data-lucide="package-open" class="w-16 h-16 mx-auto mb-4 text-gray-400"></i>
+                        <p>倉庫空空如也，開始紀錄吧！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="space-y-3">';
+            // 依照建立時間新到舊排序
+            [...resources].reverse().forEach(res => {
+                const cat = CATEGORIES[res.category];
+                html += `
+                    <div class="bg-white/80 backdrop-blur p-4 rounded-2xl border border-white/50 shadow-sm hover:shadow-md transition-all group relative">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1 ${cat.color}">
+                                        <i data-lucide="${cat.icon}" class="w-3 h-3"></i> ${cat.label}
+                                    </span>
+                                    ${res.eventDate ? `<span class="text-[10px] text-gray-400 font-medium bg-gray-100 px-2 rounded-full">${res.eventDate}</span>` : ''}
+                                </div>
+                                <h3 class="font-bold text-gray-800 text-lg">${res.title}</h3>
+                                ${res.description ? `<p class="text-sm text-gray-500 mt-1 line-clamp-2">${res.description}</p>` : ''}
+                            </div>
+                            <button onclick="deleteResource('${res.id}')" class="text-gray-300 hover:text-red-500 p-2">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML += html;
+        }
+
+        function renderTimeline(container) {
+            // 依照日期排序，無日期者排最後
+            const sorted = [...resources].sort((a, b) => {
+                const dateA = a.eventDate ? new Date(a.eventDate) : new Date(0);
+                const dateB = b.eventDate ? new Date(b.eventDate) : new Date(0);
+                return dateB - dateA;
+            });
+
+            let html = `
+                <div class="mb-6">
+                    <h2 class="text-2xl font-black text-gray-800 flex items-center gap-2">
+                        <span class="p-1 bg-indigo-100 text-indigo-600 rounded"><i data-lucide="history" class="w-5 h-5"></i></span>
+                        人生時間軸
+                    </h2>
+                </div>
+                <div class="relative pl-4 space-y-8 border-l-2 border-indigo-100 ml-4">
+            `;
+
+            if (sorted.length === 0) {
+                html += '<p class="pl-4 text-gray-400">暫無時間紀錄</p>';
+            }
+
+            sorted.forEach(res => {
+                const cat = CATEGORIES[res.category];
+                html += `
+                    <div class="relative pl-8">
+                        <div class="absolute -left-[9px] top-0 bg-white border-2 border-indigo-200 w-4 h-4 rounded-full"></div>
+                        <span class="text-xs font-bold text-indigo-400 mb-1 block">${res.eventDate || '未設定時間'}</span>
+                        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                            <h3 class="font-bold text-gray-800">${res.title}</h3>
+                            <div class="text-xs text-gray-500 mt-1 flex items-center gap-1">
+                                <i data-lucide="${cat.icon}" class="w-3 h-3"></i> ${cat.label}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function renderStrategy(container) {
+            container.innerHTML = `
+                <div class="bg-gradient-to-br from-indigo-600 to-purple-700 text-white p-8 rounded-3xl shadow-xl relative overflow-hidden mb-6">
+                    <div class="relative z-10">
+                        <div class="flex items-center gap-2 mb-2 opacity-80 text-xs font-bold uppercase tracking-widest">Strategy Lab</div>
+                        <h2 class="text-3xl font-black mb-4">資源鍊金術</h2>
+                        <p class="text-indigo-100 text-sm mb-6">在這個簡易版中，請運用你的智慧，看著資源列表，思考如何組合它們來達成目標。</p>
+                        <div class="bg-white/10 backdrop-blur p-4 rounded-xl border border-white/20">
+                            <p class="font-bold mb-2">💡 思考練習：</p>
+                            <p class="text-sm opacity-90">"如果我要 [目標]，我可以結合 [資源A] 和 [資源B]..."</p>
+                        </div>
+                    </div>
+                    <div class="absolute -bottom-10 -right-10 w-48 h-48 bg-white opacity-10 rounded-full blur-3xl"></div>
+                </div>
+                <div class="text-center text-gray-400 text-sm mt-8">
+                    (完整 AI 戰略功能請使用 React 版本)
+                </div>
+            `;
+        }
+
+        // --- 操作函數 ---
+
+        function switchTab(tab) {
+            activeTab = tab;
+            renderApp();
+        }
+
+        function updateNavState() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const icon = btn.querySelector('i');
+                const text = btn.querySelector('span');
+                if (btn.dataset.tab === activeTab) {
+                    btn.classList.add('text-indigo-600');
+                    btn.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.add('text-gray-400');
+                    btn.classList.remove('text-indigo-600');
+                }
+            });
+        }
+
+        function openModal() {
+            const modal = document.getElementById('add-modal');
+            const panel = document.getElementById('modal-panel');
+            modal.classList.remove('hidden');
+            // 小延遲讓 transition 生效
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                panel.classList.remove('translate-y-full', 'scale-95');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('add-modal');
+            const panel = document.getElementById('modal-panel');
+            modal.classList.add('opacity-0');
+            panel.classList.add('translate-y-full', 'scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.getElementById('add-form').reset();
+                document.getElementById('ai-suggestion').classList.add('hidden');
+            }, 300);
+        }
+
+        // 表單提交
+        document.getElementById('add-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const newResource = {
+                id: Date.now().toString(),
+                title: document.getElementById('input-title').value,
+                date: new Date().toLocaleDateString('zh-TW'), // 記錄建立時間
+                eventDate: document.getElementById('input-date').value, // 發生時間
+                category: document.getElementById('input-category').value,
+                description: document.getElementById('input-desc').value
+            };
+
+            resources.push(newResource);
+            localStorage.setItem('lifeResources', JSON.stringify(resources));
+            
+            closeModal();
+            renderApp();
+            updateTotalCount();
+            
+            // 簡單的成功提示
+            alert('✨ 紀錄成功！經驗值 +1');
+        });
+
+        function deleteResource(id) {
+            if(confirm('確定要丟棄這個紀錄嗎？')) {
+                resources = resources.filter(r => r.id !== id);
+                localStorage.setItem('lifeResources', JSON.stringify(resources));
+                renderApp();
+                updateTotalCount();
+            }
+        }
+
+        function updateTotalCount() {
+            document.getElementById('total-count').innerText = resources.length;
+        }
+
+        // 模擬 AI 功能 (因為是純 HTML 版，不便直接呼叫 API)
+        function mockAI() {
+            const suggestions = [
+                "✨ 依我看，這絕對屬於【技能與資產】！",
+                "🧠 這是一種思維模式，放在【個人特質】吧！",
+                "🔥 這經歷太熱血了，歸類在【生活體驗】！",
+                "🤝 這是一個人脈連結，選【人脈與社群】。",
+                "💼 這是你職涯的里程碑，當然是【職涯成就】！"
+            ];
+            const random = suggestions[Math.floor(Math.random() * suggestions.length)];
+            const div = document.getElementById('ai-suggestion');
+            div.innerText = "🧙‍♂️ 巫師說：" + random;
+            div.classList.remove('hidden');
+        }
+
+    </script>
+</body>
+</html>
